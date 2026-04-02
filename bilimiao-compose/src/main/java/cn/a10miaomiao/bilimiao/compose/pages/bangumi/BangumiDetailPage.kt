@@ -47,6 +47,7 @@ import com.a10miaomiao.bilimiao.comm.entity.ResponseData
 import com.a10miaomiao.bilimiao.comm.entity.ResponseResult
 import com.a10miaomiao.bilimiao.comm.entity.ResultInfo
 import com.a10miaomiao.bilimiao.comm.entity.ResultInfo2
+import com.a10miaomiao.bilimiao.comm.AppRestrictModeHolder
 import com.a10miaomiao.bilimiao.comm.entity.bangumi.*
 import com.a10miaomiao.bilimiao.comm.entity.comm.ToastInfo
 import com.a10miaomiao.bilimiao.comm.mypage.MenuItemPropInfo
@@ -263,6 +264,10 @@ private class BangumiDetailPageViewModel(
     }
 
     fun toCommentListPage(item: EpisodeInfo) {
+        if (AppRestrictModeHolder.isRestricted) {
+            PopTip.show("当前模式不可用")
+            return
+        }
         pageNavigation.navigate(MainReplyListPage(
             oid = item.aid,
             type = 1,
@@ -270,6 +275,10 @@ private class BangumiDetailPageViewModel(
     }
 
     fun shareEpisode(item: EpisodeInfo) {
+        if (AppRestrictModeHolder.isRestricted) {
+            PopTip.show("当前模式不可用")
+            return
+        }
         val title = item.title + if (item.long_title.isBlank()) "" else "_" + item.long_title
         val shareIntent = Intent().apply {
             action = Intent.ACTION_SEND

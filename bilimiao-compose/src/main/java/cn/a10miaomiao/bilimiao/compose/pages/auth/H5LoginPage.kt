@@ -38,6 +38,7 @@ import cn.a10miaomiao.bilimiao.compose.common.localContainerView
 import cn.a10miaomiao.bilimiao.compose.common.mypage.PageConfig
 import cn.a10miaomiao.bilimiao.compose.common.navigation.BilibiliNavigation
 import cn.a10miaomiao.bilimiao.compose.common.navigation.PageNavigation
+import cn.a10miaomiao.bilimiao.compose.common.navigation.onLoginFlowComplete
 import cn.a10miaomiao.bilimiao.compose.components.dialogs.MessageDialogState
 import com.a10miaomiao.bilimiao.comm.BilimiaoCommApp
 import com.a10miaomiao.bilimiao.comm.entity.MessageInfo
@@ -335,7 +336,7 @@ private class H5LoginPageViewModel(
             if (res.isSuccess) {
                 withContext(Dispatchers.Main) {
                     userStore.setUserInfo(res.requireData())
-                    pageNavigation.popBackStack()
+                    pageNavigation.onLoginFlowComplete()
                 }
                 messageDialog.close()
             } else {

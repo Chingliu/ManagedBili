@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import cn.a10miaomiao.bilimiao.compose.base.ComposePage
+import cn.a10miaomiao.bilimiao.compose.common.LocalRestrictedHomeEmbed
 import cn.a10miaomiao.bilimiao.compose.common.constant.PageTabIds
 import cn.a10miaomiao.bilimiao.compose.common.diViewModel
 import cn.a10miaomiao.bilimiao.compose.common.emitter.EmitterAction
@@ -105,9 +106,11 @@ private fun MyBangumiPageContent(
     viewModel: SearchPageViewModel,
     type: String = "bangumi",
 ) {
-    PageConfig(
-        title = "搜索"
-    )
+    if (!LocalRestrictedHomeEmbed.current) {
+        PageConfig(
+            title = "搜索"
+        )
+    }
     val windowStore: WindowStore by rememberInstance()
     val windowState = windowStore.stateFlow.collectAsState().value
     val windowInsets = windowState.getContentInsets(localContainerView())

@@ -2,7 +2,9 @@ package com.a10miaomiao.bilimiao
 
 import android.app.Application
 import androidx.appcompat.app.AppCompatDelegate
+import com.a10miaomiao.bilimiao.comm.AppRestrictModeHolder
 import com.a10miaomiao.bilimiao.comm.BilimiaoCommApp
+import com.a10miaomiao.bilimiao.BuildConfig
 import com.a10miaomiao.bilimiao.comm.delegate.theme.ThemeDelegate
 import com.kongzue.dialogx.DialogX
 import net.mikaelzero.mojito.Mojito
@@ -25,6 +27,7 @@ class Bilimiao: Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppRestrictModeHolder.isRestricted = BuildConfig.RESTRICTED_MODE
         AppCrashHandler.getInstance(this)
         setDefaultNightMode()
         Mojito.initialize(

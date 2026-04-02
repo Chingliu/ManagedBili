@@ -32,6 +32,7 @@ import kotlinx.serialization.Serializable
 import org.kodein.di.DI
 import org.kodein.di.DIAware
 import org.kodein.di.compose.rememberInstance
+import org.kodein.di.instance
 
 @Serializable
 class AutoStopTimerPage : ComposePage() {
@@ -47,7 +48,7 @@ private class AutoStopTimerPageViewModel(
     override val di: DI,
 ) : ViewModel(), DIAware {
 
-    private val playerStore: PlayerStore by di.instance()
+    private val playerStore: PlayerStore by instance()
 
     val autoStopDurationFlow = playerStore.autoStopDurationFlow
 

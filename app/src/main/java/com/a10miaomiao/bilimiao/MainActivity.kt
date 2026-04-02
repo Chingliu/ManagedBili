@@ -45,6 +45,7 @@ import cn.a10miaomiao.bilimiao.compose.pages.search.SearchResultPage
 import com.a10miaomiao.bilimiao.comm.BiliGeetestUtilImpl
 import com.a10miaomiao.bilimiao.comm.BilimiaoStatService
 import com.a10miaomiao.bilimiao.comm.datastore.SettingConstants
+import com.a10miaomiao.bilimiao.BuildConfig
 import com.a10miaomiao.bilimiao.comm.datastore.SettingPreferences
 import com.a10miaomiao.bilimiao.comm.delegate.helper.StatusBarHelper
 import com.a10miaomiao.bilimiao.comm.delegate.helper.SupportHelper
@@ -258,7 +259,9 @@ class MainActivity
         }
 
         intent.data?.let {
-            navHostFragment.navigateByUri(it)
+            if (!BuildConfig.RESTRICTED_MODE) {
+                navHostFragment.navigateByUri(it)
+            }
         }
     }
 
@@ -268,7 +271,11 @@ class MainActivity
         ui.mAppBar.onBackLongClick = this.onBackLongClick
         ui.mAppBar.onMenuItemClick = {
             if (it.prop.action == MenuActions.search) {
-                openSearchDialog()
+                if (BuildConfig.RESTRICTED_MODE) {
+                    PopTip.show("当前模式不可用")
+                } else {
+                    openSearchDialog()
+                }
             } else {
                 val fragment = currentNav
                 if (fragment is MyPage) {
@@ -335,7 +342,9 @@ class MainActivity
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.data?.let {
-            navHostFragment.navigateByUri(it)
+            if (!BuildConfig.RESTRICTED_MODE) {
+                navHostFragment.navigateByUri(it)
+            }
         }
     }
 
@@ -489,6 +498,10 @@ class MainActivity
 
     private fun startMenuNavigateUrl(url: String) {
         ui.root.closeDrawer()
+        if (BuildConfig.RESTRICTED_MODE) {
+            PopTip.show("当前模式不可用")
+            return
+        }
         val uri = Uri.parse(url)
         if (!pointerNav.navigateByUri(uri)) {
             val intent = Intent(Intent.ACTION_VIEW, uri)
@@ -501,6 +514,10 @@ class MainActivity
     }
 
     fun openSearchDialog() {
+        if (BuildConfig.RESTRICTED_MODE) {
+            PopTip.show("当前模式不可用")
+            return
+        }
         val searchConfig = pageConfig?.search
         val keyword = searchConfig?.keyword ?: ""
         val mode = if (searchConfig?.name.isNullOrBlank()) 0 else 1

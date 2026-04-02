@@ -26,6 +26,7 @@ import cn.a10miaomiao.bilimiao.compose.pages.video.components.VideoCoinDialogSta
 import cn.a10miaomiao.bilimiao.compose.pages.video.components.VideoDownloadDialogState
 import cn.a10miaomiao.bilimiao.cover.CoverActivity
 import cn.a10miaomiao.bilimiao.download.DownloadService
+import com.a10miaomiao.bilimiao.comm.AppRestrictModeHolder
 import com.a10miaomiao.bilimiao.comm.datastore.SettingConstants
 import com.a10miaomiao.bilimiao.comm.datastore.SettingPreferences
 import com.a10miaomiao.bilimiao.comm.delegate.player.BasePlayerDelegate
@@ -479,29 +480,49 @@ class VideoDetailViewModel(
     }
 
     fun openCoverActivity() {
+        if (AppRestrictModeHolder.isRestricted) {
+            PopTip.show("当前模式不可用")
+            return
+        }
         val arc = detailData.value?.getArcData() ?: return
         CoverActivity.launch(activity, arc.aid.toString())
     }
 
     fun toUserPage(mid: String) {
+        if (AppRestrictModeHolder.isRestricted) {
+            PopTip.show("当前模式不可用")
+            return
+        }
         pageNavigation.navigate(UserSpacePage(
             id = mid,
         ))
     }
 
     fun toVideoPage(aid: String) {
+        if (AppRestrictModeHolder.isRestricted) {
+            PopTip.show("当前模式不可用")
+            return
+        }
         pageNavigation.navigate(VideoDetailPage(
             id = aid,
         ))
     }
 
     fun toSearchPage(keyword: String) {
+        if (AppRestrictModeHolder.isRestricted) {
+            PopTip.show("当前模式不可用")
+            return
+        }
         pageNavigation.navigate(SearchResultPage(
             keyword = keyword,
         ))
     }
 
     fun toPlayListPage() {
+        if (AppRestrictModeHolder.isRestricted) {
+            PopTip.show("当前模式不可用")
+            return
+        }
         pageNavigation.navigate(PlayListPage())
     }
 
@@ -513,6 +534,10 @@ class VideoDetailViewModel(
     }
 
     fun openCoinDialog(aid: String, copyright: Int) {
+        if (AppRestrictModeHolder.isRestricted) {
+            PopTip.show("当前模式不可用")
+            return
+        }
         if (!userStore.isLogin()) {
             PopTip.show("请先登录")
             return
@@ -521,6 +546,10 @@ class VideoDetailViewModel(
     }
 
     fun openAddFavoriteDialog(aid: String) {
+        if (AppRestrictModeHolder.isRestricted) {
+            PopTip.show("当前模式不可用")
+            return
+        }
         if (!userStore.isLogin()) {
             PopTip.show("请先登录")
             return
@@ -529,6 +558,10 @@ class VideoDetailViewModel(
     }
 
     fun openShare(id: String, title: String) {
+        if (AppRestrictModeHolder.isRestricted) {
+            PopTip.show("当前模式不可用")
+            return
+        }
         val url = "http://www.bilibili.com/video/$id"
         val shareIntent = Intent().apply {
             action = Intent.ACTION_SEND
@@ -552,6 +585,22 @@ class VideoDetailViewModel(
         val videoDetail = detailData.value ?: return
         val videoArc = videoDetail.getArcData() ?: return
         val viewPages = videoDetail.getPages()
+        if (AppRestrictModeHolder.isRestricted) {
+            when (item.key) {
+                MenuKeys.download,
+                MenuKeys.favourite,
+                1,
+                2,
+                6,
+                11,
+                12,
+                13,
+                -> {
+                    PopTip.show("当前模式不可用")
+                    return
+                }
+            }
+        }
         when (item.key) {
             MenuKeys.download -> {
                 viewModelScope.launch {

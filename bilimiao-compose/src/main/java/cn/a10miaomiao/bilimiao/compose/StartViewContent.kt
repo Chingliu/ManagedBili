@@ -173,6 +173,7 @@ import cn.a10miaomiao.bilimiao.compose.pages.search.SearchInputViewModel
 import cn.a10miaomiao.bilimiao.compose.pages.search.SearchInputViewModel.SuggestInfo
 import cn.a10miaomiao.bilimiao.compose.pages.search.SearchInputViewModel.SuggestType
 import cn.a10miaomiao.bilimiao.compose.pages.search.SearchResultPage
+import com.a10miaomiao.bilimiao.comm.AppRestrictModeHolder
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -189,6 +190,7 @@ fun StartViewContent(
     pageSearchMethod: PageSearchMethod? = null,
     searchAnimation: Boolean = true,
     onCloseSearch: () -> Unit = {},
+    isRestrictedMode: Boolean = AppRestrictModeHolder.isRestricted,
 ) {
     val listState = rememberLazyListState()
 
@@ -240,6 +242,7 @@ fun StartViewContent(
                     openScanner = openScanner,
                     navigateTo = navigateTo,
                     navigateUrl = navigateUrl,
+                    isRestrictedMode = isRestrictedMode,
                 )
             }
         }
@@ -258,6 +261,7 @@ private fun StartIndexList(
     openScanner: (onResult: (String) -> Unit) -> Boolean,
     navigateTo: (ComposePage) -> Unit,
     navigateUrl: (String) -> Unit,
+    isRestrictedMode: Boolean = false,
 ) {
     val userStore by rememberInstance<UserStore>()
     val userState by userStore.stateFlow.collectAsState()
@@ -322,10 +326,12 @@ private fun StartIndexList(
                         }
                     },
                     onLyricClick = {
-                        navigateTo(LyricPage())
+                        if (isRestrictedMode) PopTip.show("当前模式不可用")
+                        else navigateTo(LyricPage())
                     },
                     onPlayListClick = {
-                        navigateTo(PlayListPage())
+                        if (isRestrictedMode) PopTip.show("当前模式不可用")
+                        else navigateTo(PlayListPage())
                     },
                     onCloseClick = playerDelegate::closePlayer,
                 )
@@ -336,6 +342,10 @@ private fun StartIndexList(
             StartUserCard(
                 userInfo = userState.info,
                 onUserClick = {
+                    if (isRestrictedMode) {
+                        PopTip.show("当前模式不可用")
+                        return@StartUserCard
+                    }
                     val userInfo = userState.info
                     if (userInfo != null) {
                         navigateTo(UserSpacePage(
@@ -346,6 +356,10 @@ private fun StartIndexList(
                     }
                 },
                 onUserDynamicClick = {
+                    if (isRestrictedMode) {
+                        PopTip.show("当前模式不可用")
+                        return@StartUserCard
+                    }
                     val userInfo = userState.info
                     if (userInfo != null) {
                         navigateTo(UserSpacePage(
@@ -354,19 +368,22 @@ private fun StartIndexList(
                     }
                 },
                 onUserFollowerClick = {
-                    navigateTo(WebPage(
+                    if (isRestrictedMode) PopTip.show("当前模式不可用")
+                    else navigateTo(WebPage(
                         url = "https://space.bilibili.com/h5/follow?type=fans",
                     ))
                 },
                 onUserFollowingClick = {
-                    navigateTo(MyFollowPage())
+                    if (isRestrictedMode) PopTip.show("当前模式不可用")
+                    else navigateTo(MyFollowPage())
                 },
                 onMessageClick = {
-                    navigateTo(MessagePage())
+                    if (isRestrictedMode) PopTip.show("当前模式不可用")
+                    else navigateTo(MessagePage())
                 }
             )
         }
-        item {
+        if (!isRestrictedMode) item {
             StartSearchCard(
                 modifier = Modifier
                     .run {
@@ -399,21 +416,23 @@ private fun StartIndexList(
                 },
             )
         }
-        item {
-            StartLibraryCard(
-                userId = userState.info?.mid,
-                navigateTo = navigateTo,
-            )
-        }
-        item {
-            StartFooterCard(
-                onDownloadClick = {
-                    navigateTo(DownloadListPage())
-                },
-                onSettingClick = {
-                    navigateTo(SettingPage())
-                },
-            )
+        if (!isRestrictedMode) {
+            item {
+                StartLibraryCard(
+                    userId = userState.info?.mid,
+                    navigateTo = navigateTo,
+                )
+            }
+            item {
+                StartFooterCard(
+                    onDownloadClick = {
+                        navigateTo(DownloadListPage())
+                    },
+                    onSettingClick = {
+                        navigateTo(SettingPage())
+                    },
+                )
+            }
         }
     }
 

@@ -11,11 +11,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
@@ -23,6 +25,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cn.a10miaomiao.bilimiao.compose.R
@@ -30,7 +33,9 @@ import cn.a10miaomiao.bilimiao.compose.base.ComposePage
 import cn.a10miaomiao.bilimiao.compose.common.diViewModel
 import cn.a10miaomiao.bilimiao.compose.common.mypage.PageConfig
 import cn.a10miaomiao.bilimiao.compose.common.navigation.PageNavigation
+import cn.a10miaomiao.bilimiao.compose.common.navigation.onLoginFlowComplete
 import cn.a10miaomiao.bilimiao.compose.components.dialogs.MessageDialogState
+import com.a10miaomiao.bilimiao.comm.AppRestrictModeHolder
 import com.a10miaomiao.bilimiao.comm.BilimiaoCommApp
 import com.a10miaomiao.bilimiao.comm.entity.ResponseData
 import com.a10miaomiao.bilimiao.comm.entity.auth.LoginInfo
@@ -215,7 +220,7 @@ private class LoginPageViewModel(
         if (res.isSuccess) {
             withContext(Dispatchers.Main) {
                 userStore.setUserInfo(res.requireData())
-                pageNavigation.popBackStack()
+                pageNavigation.onLoginFlowComplete()
             }
         } else {
             throw Exception(res.message)
@@ -224,7 +229,7 @@ private class LoginPageViewModel(
 
     fun checkLogin() {
         if (userStore.isLogin()) {
-            pageNavigation.popBackStack()
+            pageNavigation.onLoginFlowComplete()
         }
     }
 
@@ -268,6 +273,10 @@ private fun LoginPageContent(
     viewModel: LoginPageViewModel
 ) {
     PageConfig(title = "登录BILIBILI")
+    val context = LocalContext.current
+    BackHandler(enabled = AppRestrictModeHolder.isRestricted) {
+        (context as? FragmentActivity)?.finishAffinity()
+    }
     val userStore: UserStore by rememberInstance()
     val windowStore: WindowStore by rememberInstance()
     val windowState = windowStore.stateFlow.collectAsState().value

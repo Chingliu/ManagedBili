@@ -19,16 +19,22 @@ import cn.a10miaomiao.bilimiao.compose.base.ComposePage
 import cn.a10miaomiao.bilimiao.compose.common.defaultNavOptions
 import cn.a10miaomiao.bilimiao.compose.pages.video.VideoDetailPage
 import com.a10miaomiao.bilimiao.comm.utils.miaoLogger
+import com.kongzue.dialogx.dialogs.PopTip
 
 class PageNavigation(
     private val navHostController: () -> NavHostController,
     private val launchUrl: (uri: Uri) -> Unit,
     private val onClose: () -> Unit = {},
+    val policy: NavigationPolicy = PermissiveNavigationPolicy,
 ) {
 
     val hostController get() = navHostController()
 
     fun navigateByUri(deepLink: Uri): Boolean {
+        if (!policy.allowDeepLink(deepLink)) {
+            PopTip.show("当前模式不可用")
+            return false
+        }
         return runCatching {
             hostController.navigate(deepLink)
         }.isSuccess.also {
@@ -41,6 +47,10 @@ class PageNavigation(
         navOptions: NavOptions? = null,
         navigatorExtras: Navigator.Extras? = null
     ) {
+        if (!policy.allowNavigate(route)) {
+            PopTip.show("当前模式不可用")
+            return
+        }
         hostController.navigate(route, navOptions, navigatorExtras)
     }
 
@@ -68,6 +78,10 @@ class PageNavigation(
     }
 
     fun navigateToVideoInfo(id: String) {
+        if (!policy.allowNavigateToVideo(id)) {
+            PopTip.show("当前模式不可用")
+            return
+        }
         hostController.navigate(VideoDetailPage(id))
     }
 
@@ -76,6 +90,10 @@ class PageNavigation(
     }
 
     fun launchWebBrowser(uri: Uri) {
+        if (!policy.allowLaunchBrowser(uri)) {
+            PopTip.show("当前模式不可用")
+            return
+        }
         launchUrl(uri)
     }
 

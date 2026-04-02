@@ -36,6 +36,7 @@ import cn.a10miaomiao.bilimiao.compose.pages.dynamic.DynamicOpusPage
 import cn.a10miaomiao.bilimiao.compose.pages.dynamic.DynamicPage
 import cn.a10miaomiao.bilimiao.compose.pages.filter.FilterSettingPage
 import cn.a10miaomiao.bilimiao.compose.pages.home.HomePage
+import cn.a10miaomiao.bilimiao.compose.pages.home.RestrictedHomePage
 import cn.a10miaomiao.bilimiao.compose.pages.lyric.LyricPage
 import cn.a10miaomiao.bilimiao.compose.pages.message.MessagePage
 import cn.a10miaomiao.bilimiao.compose.pages.mine.HistoryPage
@@ -88,6 +89,7 @@ class BilimiaoPageRoute (
 
         // home
         composable<HomePage>()
+        composable<RestrictedHomePage>()
 //        builder.composable<HomePage> {
 //            val page = it.toRoute<HomePage>()
 //            page.Content()

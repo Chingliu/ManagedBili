@@ -18,7 +18,7 @@ android {
         versionCode = 117
         versionName = "2.4.8.1"
 
-        flavorDimensions("default")
+        flavorDimensions += listOf("default", "appMode")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -56,9 +56,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfigs.asMap["miao"]?.let {
-                signingConfig = it
-            }
+            // Prefer app/signing.properties ("miao"); otherwise debug keystore so release APK is installable locally.
+            signingConfig = signingConfigs.asMap["miao"] ?: signingConfigs.getByName("debug")
         }
         create("benchmark") {
             initWith(buildTypes.getByName("release"))
@@ -70,14 +69,27 @@ android {
 
     productFlavors {
         create("full") {
-            dimension = flavorDimensionList[0]
+            dimension = "default"
             val channelName = project.properties["channel"] ?: "Unknown"
             manifestPlaceholders["channel"] = channelName
         }
         create("foss") {
-            dimension = flavorDimensionList[0]
+            dimension = "default"
             manifestPlaceholders["channel"] = "FOSS"
         }
+        create("standard") {
+            dimension = "appMode"
+            isDefault = true
+            buildConfigField("boolean", "RESTRICTED_MODE", "false")
+        }
+        create("restricted") {
+            dimension = "appMode"
+            buildConfigField("boolean", "RESTRICTED_MODE", "true")
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     compileOptions {

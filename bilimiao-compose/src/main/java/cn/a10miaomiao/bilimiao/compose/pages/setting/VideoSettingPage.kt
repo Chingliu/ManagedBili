@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -152,6 +153,7 @@ private fun VideoSettingPageContent(
     val windowStore: WindowStore by rememberInstance()
     val windowState = windowStore.stateFlow.collectAsState().value
     val windowInsets = windowState.getContentInsets(localContainerView())
+    val bottomAppBarHeightDp = windowStore.bottomAppBarHeightDp
 
     val context = LocalContext.current
     val dataStore = remember {
@@ -413,7 +415,7 @@ private fun VideoSettingPageContent(
             item("bottom") {
                 Spacer(
                     modifier = Modifier.height(
-                        windowInsets.bottomDp.dp + windowStore.bottomAppBarHeightDp.dp
+                        windowInsets.bottomDp.dp + bottomAppBarHeightDp.dp
                     )
                 )
             }

@@ -20,6 +20,7 @@ import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import cn.a10miaomiao.bilimiao.compose.base.ComposePage
+import cn.a10miaomiao.bilimiao.compose.common.LocalRestrictedHomeEmbed
+import cn.a10miaomiao.bilimiao.compose.common.LocalRestrictedHomeFavouriteAddBridge
 import cn.a10miaomiao.bilimiao.compose.common.diViewModel
 import cn.a10miaomiao.bilimiao.compose.common.foundation.pagerTabIndicatorOffset
 import cn.a10miaomiao.bilimiao.compose.common.localContainerView
@@ -105,33 +108,53 @@ private fun UserFavouritePageContent(
         }
     }
 
+    val restrictedHomeEmbed = LocalRestrictedHomeEmbed.current
+    val addFolderBridge = LocalRestrictedHomeFavouriteAddBridge.current
+
+    DisposableEffect(restrictedHomeEmbed, addFolderBridge) {
+        if (restrictedHomeEmbed) {
+            addFolderBridge.openAddFolderDialog = { showAddDialog = true }
+        }
+        onDispose {
+            if (restrictedHomeEmbed) {
+                addFolderBridge.openAddFolderDialog = {}
+            }
+        }
+    }
+
     fun menuItemClick(view: View, item: MenuItemPropInfo) {
         if (item.key == MenuKeys.add) {
             showAddDialog = true
         }
     }
 
-    val pageConfigId = PageConfig(
-        title = "${callName}的收藏",
-        menu = rememberMyMenu {
-            myItem {
-                key = MenuKeys.more
-                iconFileName = "ic_more_vert_grey_24dp"
-                title = "更多"
-                childMenu = myMenu {
-                    myItem {
-                        key = MenuKeys.add
-                        title = "新建收藏夹"
-                        iconFileName = "ic_add_white_24dp"
+    val pageConfigId = if (!restrictedHomeEmbed) {
+        PageConfig(
+            title = "${callName}的收藏",
+            menu = rememberMyMenu {
+                myItem {
+                    key = MenuKeys.more
+                    iconFileName = "ic_more_vert_grey_24dp"
+                    title = "更多"
+                    childMenu = myMenu {
+                        myItem {
+                            key = MenuKeys.add
+                            title = "新建收藏夹"
+                            iconFileName = "ic_add_white_24dp"
+                        }
                     }
                 }
-            }
-        },
-    )
-    PageListener(
-        pageConfigId,
-        onMenuItemClick = ::menuItemClick,
-    )
+            },
+        )
+    } else {
+        -1
+    }
+    if (pageConfigId != -1) {
+        PageListener(
+            pageConfigId,
+            onMenuItemClick = ::menuItemClick,
+        )
+    }
 
     BackHandler(
         enabled = openMediaDetail != null,

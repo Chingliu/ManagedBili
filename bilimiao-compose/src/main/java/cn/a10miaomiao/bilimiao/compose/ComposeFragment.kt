@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -72,6 +73,7 @@ import androidx.navigation.navOptions
 import androidx.window.core.layout.WindowWidthSizeClass
 import cn.a10miaomiao.bilimiao.compose.base.BottomSheetState
 import cn.a10miaomiao.bilimiao.compose.base.ComposePage
+import cn.a10miaomiao.bilimiao.compose.common.LocalRestrictedMode
 import cn.a10miaomiao.bilimiao.compose.common.LocalContainerView
 import cn.a10miaomiao.bilimiao.compose.common.LocalEmitter
 import cn.a10miaomiao.bilimiao.compose.common.LocalPageNavigation
@@ -82,6 +84,9 @@ import cn.a10miaomiao.bilimiao.compose.common.mypage.LocalPageConfigState
 import cn.a10miaomiao.bilimiao.compose.common.mypage.PageConfigState
 import cn.a10miaomiao.bilimiao.compose.common.navigation.BilibiliNavigation
 import cn.a10miaomiao.bilimiao.compose.common.navigation.PageNavigation
+import cn.a10miaomiao.bilimiao.compose.common.navigation.PermissiveNavigationPolicy
+import cn.a10miaomiao.bilimiao.compose.common.navigation.RestrictedNavigationPolicy
+import cn.a10miaomiao.bilimiao.compose.pages.auth.LoginPage
 import cn.a10miaomiao.bilimiao.compose.components.dialogs.AutoSheetDialog
 import cn.a10miaomiao.bilimiao.compose.components.dialogs.DirectionState
 import cn.a10miaomiao.bilimiao.compose.components.dialogs.MessageDialog
@@ -89,11 +94,15 @@ import cn.a10miaomiao.bilimiao.compose.components.dialogs.MessageDialogState
 import cn.a10miaomiao.bilimiao.compose.components.image.MyImagePreviewer
 import cn.a10miaomiao.bilimiao.compose.components.image.provider.ImagePreviewerProvider
 import cn.a10miaomiao.bilimiao.compose.pages.home.HomePage
+import cn.a10miaomiao.bilimiao.compose.pages.home.RestrictedHomePage
+import com.a10miaomiao.bilimiao.comm.AppRestrictModeHolder
 import com.a10miaomiao.bilimiao.comm.mypage.MenuItemPropInfo
 import com.a10miaomiao.bilimiao.comm.mypage.MyPage
 import com.a10miaomiao.bilimiao.comm.mypage.myPageConfig
 import com.a10miaomiao.bilimiao.comm.store.AppStore
+import com.a10miaomiao.bilimiao.comm.store.UserStore
 import com.a10miaomiao.bilimiao.comm.utils.miaoLogger
+import com.kongzue.dialogx.dialogs.PopTip
 import com.a10miaomiao.bilimiao.store.WindowStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -117,14 +126,25 @@ class ComposeFragment : Fragment(), MyPage, DIAware, OnBackPressedDispatcherOwne
         bindSingleton { bottomSheetState }
     }
 
-    private val pageNavigation = PageNavigation(
-        navHostController = { composeNav },
-        launchUrl = ::launchWebBrowser,
-    )
+    private val pageNavigation by lazy(LazyThreadSafetyMode.NONE) {
+        PageNavigation(
+            navHostController = { composeNav },
+            launchUrl = ::launchWebBrowser,
+            policy = if (AppRestrictModeHolder.isRestricted) {
+                RestrictedNavigationPolicy
+            } else {
+                PermissiveNavigationPolicy
+            },
+        )
+    }
     private val pageConfigState = PageConfigState()
     private val emitter = SharedFlowEmitter()
     private val uriHandler = object : UriHandler {
         override fun openUri(uri: String) {
+            if (AppRestrictModeHolder.isRestricted) {
+                PopTip.show("当前模式不可用")
+                return
+            }
             if (!BilibiliNavigation.navigationTo(pageNavigation, uri)) {
                 BilibiliNavigation.navigationToWeb(pageNavigation, uri)
             }
@@ -179,12 +199,37 @@ class ComposeFragment : Fragment(), MyPage, DIAware, OnBackPressedDispatcherOwne
                     LocalUriHandler provides uriHandler
                 ) {
                     withDI(di = di) {
+                        val userStore by rememberInstance<UserStore>()
                         val appState = appStore.stateFlow.collectAsState().value
                         val windowState = windowStore.stateFlow.collectAsState().value
                         val windowInsets = windowState.getContentInsets(localContainerView())
+                        val startRoute: Any = remember {
+                            if (AppRestrictModeHolder.isRestricted) {
+                                LoginPage()
+                            } else {
+                                HomePage
+                            }
+                        }
+                        LaunchedEffect(Unit) {
+                            if (!AppRestrictModeHolder.isRestricted) return@LaunchedEffect
+                            var prevLoggedIn = false
+                            userStore.stateFlow.collect { s ->
+                                val now = s.info != null
+                                if (prevLoggedIn && !now) {
+                                    composeNav.navigate(LoginPage()) {
+                                        popUpTo(0) { inclusive = true }
+                                        launchSingleTop = true
+                                    }
+                                }
+                                prevLoggedIn = now
+                            }
+                        }
                         BilimiaoTheme(
                             appState = appState,
                         ) {
+                            CompositionLocalProvider(
+                                LocalRestrictedMode provides AppRestrictModeHolder.isRestricted,
+                            ) {
                             ImagePreviewerProvider(
                                 contentPadding = windowInsets.addPaddingValues(
                                     addBottom = windowStore.bottomAppBarHeightDp.dp
@@ -198,7 +243,7 @@ class ComposeFragment : Fragment(), MyPage, DIAware, OnBackPressedDispatcherOwne
                                         .nestedScroll(connection)
                                         .background(MaterialTheme.colorScheme.background),
                                 ) {
-                                    MyNavHost(composeNav, HomePage)
+                                    MyNavHost(composeNav, startRoute)
                                 }
                                 val bottomSheetPage = bottomSheetState.page.collectAsState().value
                                 if (bottomSheetPage != null) {
@@ -212,6 +257,7 @@ class ComposeFragment : Fragment(), MyPage, DIAware, OnBackPressedDispatcherOwne
                                 }
                             }
                             MessageDialog(messageDialogState)
+                            }
                         }
                         MyStartView(startViewWrapper = startViewWrapper)
                     }
@@ -271,7 +317,11 @@ class ComposeFragment : Fragment(), MyPage, DIAware, OnBackPressedDispatcherOwne
     }
 
     fun goBackHome() {
-        composeNav.popBackStack(HomePage, false)
+        if (AppRestrictModeHolder.isRestricted) {
+            composeNav.popBackStack(RestrictedHomePage(), false)
+        } else {
+            composeNav.popBackStack(HomePage, false)
+        }
     }
 
     fun openBottomSheet(page: ComposePage) {
@@ -308,6 +358,7 @@ fun MyBottomSheet(
             navHostController = { bottomSheetNav },
             launchUrl = parentPageNavigation::launchWebBrowser,
             onClose = onClose,
+            policy = parentPageNavigation.policy,
         )
     }
     val pageConfigState = remember {
@@ -419,6 +470,7 @@ fun MyStartView(
                     searchInitMode = startViewWrapper.searchInitMode,
                     pageSearchMethod = startViewWrapper.pageSearchMethod,
                     onCloseSearch = startViewWrapper::closeSearchDialog,
+                    isRestrictedMode = AppRestrictModeHolder.isRestricted,
                 )
             }
         }

@@ -34,6 +34,7 @@ import cn.a10miaomiao.bilimiao.compose.common.diViewModel
 import cn.a10miaomiao.bilimiao.compose.common.localContainerView
 import cn.a10miaomiao.bilimiao.compose.common.mypage.PageConfig
 import cn.a10miaomiao.bilimiao.compose.common.navigation.PageNavigation
+import cn.a10miaomiao.bilimiao.compose.common.navigation.onLoginFlowComplete
 import cn.a10miaomiao.bilimiao.compose.pages.home.HomePage
 import com.a10miaomiao.bilimiao.comm.BilimiaoCommApp
 import com.a10miaomiao.bilimiao.comm.entity.ResponseData
@@ -167,7 +168,7 @@ private class QrCodeLoginPageViewModel(
         if (res.isSuccess) {
             withContext(Dispatchers.Main) {
                 userStore.setUserInfo(res.requireData())
-                pageNavigation.popBackStack()
+                pageNavigation.onLoginFlowComplete()
             }
         } else {
             throw Exception(res.message)

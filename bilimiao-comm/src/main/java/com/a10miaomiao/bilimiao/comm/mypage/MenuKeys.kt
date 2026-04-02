@@ -37,4 +37,7 @@ object MenuKeys {
     val playList = id_counter++
     val url = id_counter++
     val parent = id_counter++
+
+    /** 受限模式首页：退出登录 */
+    val restrictedLogout = id_counter++
 }
